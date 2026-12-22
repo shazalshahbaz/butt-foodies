@@ -9,9 +9,12 @@ const SEED_ORDER = {
   createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
   statusIndex: 2,
   status: 'Out for Delivery',
+  paymentStatus: 'Pending',
+  estimatedTime: '25 min',
   isDemo: true,
   customer: {
     name: 'Demo Customer',
+    email: 'demo@buttfoodies.pk',
     phone: '0300-0000000',
     address: 'Block B, Main Boulevard',
     city: 'Lahore',
@@ -40,7 +43,7 @@ const SEED_ORDER = {
 };
 
 export const ORDER_STEPS = [
-  { key: 'Order Placed', desc: 'Pending backend confirmation' },
+  { key: 'Order Placed', desc: 'Pending confirmation' },
   { key: 'Preparing', desc: 'Fresh on the grill & fryer' },
   { key: 'Out for Delivery', desc: 'Rider heading to your door' },
   { key: 'Delivered', desc: 'Enjoy your meal!' },
@@ -67,6 +70,8 @@ export function OrderProvider({ children }) {
       createdAt: new Date().toISOString(),
       statusIndex: 0,
       status: ORDER_STEPS[0].key,
+      paymentStatus: 'Pending',
+      estimatedTime: '30–40 min',
       isDemo: true,
       customer,
       paymentMethod,
@@ -89,13 +94,50 @@ export function OrderProvider({ children }) {
       prev.map((o) => {
         if (o.id !== orderId) return o;
         const nextIndex = Math.min(ORDER_STEPS.length - 1, o.statusIndex + 1);
-        return { ...o, statusIndex: nextIndex, status: ORDER_STEPS[nextIndex].key };
+        return {
+          ...o,
+          statusIndex: nextIndex,
+          status: ORDER_STEPS[nextIndex].key,
+          paymentStatus: nextIndex === ORDER_STEPS.length - 1 ? 'Paid' : o.paymentStatus || 'Pending',
+        };
       })
     );
   };
 
+  const updateOrderStatus = (orderId, statusKey) => {
+    const idx = ORDER_STEPS.findIndex((s) => s.key === statusKey);
+    if (idx === -1) return;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId ? { ...o, statusIndex: idx, status: statusKey } : o
+      )
+    );
+  };
+
+  const updatePaymentStatus = (orderId, paymentStatus) => {
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, paymentStatus } : o))
+    );
+  };
+
+  const updateEstimatedTime = (orderId, estimatedTime) => {
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, estimatedTime } : o))
+    );
+  };
+
   return (
-    <OrderContext.Provider value={{ orders, placeDemoOrder, getOrderById, advanceDemoStatus }}>
+    <OrderContext.Provider
+      value={{
+        orders,
+        placeDemoOrder,
+        getOrderById,
+        advanceDemoStatus,
+        updateOrderStatus,
+        updatePaymentStatus,
+        updateEstimatedTime,
+      }}
+    >
       {children}
     </OrderContext.Provider>
   );

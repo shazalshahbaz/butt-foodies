@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, Outlet } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Toast from './components/Toast';
@@ -12,6 +12,29 @@ import AuthPage from './pages/AuthPage';
 import OrdersPage from './pages/OrdersPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
 import AboutContactPage from './pages/AboutContactPage';
+
+import AdminLayout from './components/admin/AdminLayout';
+import DashboardOverview from './pages/admin/DashboardOverview';
+import ProductsPage from './pages/admin/ProductsPage';
+import CategoriesPage from './pages/admin/CategoriesPage';
+import AdminOrdersPage from './pages/admin/AdminOrdersPage';
+import CustomersPage from './pages/admin/CustomersPage';
+import PaymentsPage from './pages/admin/PaymentsPage';
+import PromotionsPage from './pages/admin/PromotionsPage';
+import ReportsPage from './pages/admin/ReportsPage';
+import SettingsPage from './pages/admin/SettingsPage';
+
+function StorefrontLayout() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+      <main className="flex-1">
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  );
+}
 
 function NotFoundPage() {
   return (
@@ -27,28 +50,38 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <div className="flex min-h-screen flex-col">
-        <Navbar />
-        <main className="flex-1">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/menu" element={<MenuPage />} />
-            <Route path="/menu/:slug" element={<ProductDetailPage />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/login" element={<AuthPage defaultMode="login" />} />
-            <Route path="/register" element={<AuthPage defaultMode="register" />} />
-            <Route path="/orders" element={<OrdersPage />} />
-            <Route path="/track" element={<OrderTrackingPage />} />
-            <Route path="/track/:orderId" element={<OrderTrackingPage />} />
-            <Route path="/about" element={<AboutContactPage />} />
-            <Route path="/contact" element={<AboutContactPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </main>
-        <Footer />
-        <Toast />
-      </div>
+      <Routes>
+        {/* Customer Storefront */}
+        <Route element={<StorefrontLayout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/menu" element={<MenuPage />} />
+          <Route path="/menu/:slug" element={<ProductDetailPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/login" element={<AuthPage defaultMode="login" />} />
+          <Route path="/register" element={<AuthPage defaultMode="register" />} />
+          <Route path="/orders" element={<OrdersPage />} />
+          <Route path="/track" element={<OrderTrackingPage />} />
+          <Route path="/track/:orderId" element={<OrderTrackingPage />} />
+          <Route path="/about" element={<AboutContactPage />} />
+          <Route path="/contact" element={<AboutContactPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        {/* Admin Dashboard */}
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<DashboardOverview />} />
+          <Route path="products" element={<ProductsPage />} />
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="orders" element={<AdminOrdersPage />} />
+          <Route path="customers" element={<CustomersPage />} />
+          <Route path="payments" element={<PaymentsPage />} />
+          <Route path="promotions" element={<PromotionsPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+        </Route>
+      </Routes>
+      <Toast />
     </BrowserRouter>
   );
 }
