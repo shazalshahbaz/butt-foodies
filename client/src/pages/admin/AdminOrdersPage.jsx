@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Eye, X } from 'lucide-react';
 import { ORDER_STEPS, useOrders } from '../../context/OrderContext';
 import { formatPKR } from '../../data/menuData';
+import { MessageCircle } from 'lucide-react';
+import { buildAdminToCustomerWhatsApp } from '../../utils/whatsapp';
 
 export default function AdminOrdersPage() {
   const { orders, updateOrderStatus, updatePaymentStatus, updateEstimatedTime } = useOrders();

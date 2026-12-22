@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ShoppingBag, Menu, X, Flame, User, LogOut, Search } from 'lucide-react';
+import { ShoppingBag, Menu, X, Flame, Search } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 
 const navLinks = [
   { to: '/', label: 'Home' },
@@ -15,7 +14,6 @@ const navLinks = [
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { itemCount } = useCart();
-  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const linkClass = ({ isActive }) =>
@@ -26,7 +24,6 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-cream-200/80 bg-cream-50/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-        {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-soft transition-transform group-hover:scale-105">
             <Flame className="h-5 w-5" />
@@ -36,12 +33,11 @@ export default function Navbar() {
               Butt <span className="text-brand-700">Foodies</span>
             </span>
             <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-500">
-              Premium Fast Food
+              Order Fresh Now
             </span>
           </div>
         </Link>
 
-        {/* Desktop Links */}
         <nav className="hidden items-center gap-7 md:flex">
           {navLinks.map((link) => (
             <NavLink key={link.to} to={link.to} className={linkClass} end={link.to === '/'}>
@@ -50,7 +46,6 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Actions */}
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -60,34 +55,6 @@ export default function Navbar() {
           >
             <Search className="h-4 w-4" />
           </button>
-
-          {user ? (
-            <div className="hidden items-center gap-2 sm:flex">
-              <Link
-                to="/orders"
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-cream-200 bg-white px-3 text-xs font-semibold text-ink-900 hover:border-brand-700"
-              >
-                <User className="h-4 w-4 text-brand-700" />
-                {user.name.split(' ')[0]}
-              </Link>
-              <button
-                type="button"
-                onClick={logout}
-                aria-label="Logout"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-cream-200 bg-white text-ink-700 hover:border-red-300 hover:text-brand-700"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
-            <Link
-              to="/login"
-              className="hidden h-10 items-center gap-1.5 rounded-xl border border-cream-200 bg-white px-3.5 text-sm font-semibold text-ink-900 transition hover:border-brand-700 hover:text-brand-700 sm:inline-flex"
-            >
-              <User className="h-4 w-4" />
-              Sign In
-            </Link>
-          )}
 
           <Link
             to="/cart"
@@ -111,10 +78,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Menu */}
       {mobileOpen && (
         <nav className="border-t border-cream-200 bg-white px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             {navLinks.map((link) => (
               <NavLink
                 key={link.to}
@@ -130,28 +96,6 @@ export default function Navbar() {
                 {link.label}
               </NavLink>
             ))}
-            <div className="border-t border-cream-200 pt-3">
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    setMobileOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-                >
-                  <LogOut className="h-4 w-4" /> Logout ({user.name})
-                </button>
-              ) : (
-                <Link
-                  to="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-ink-900 hover:bg-cream-50"
-                >
-                  <User className="h-4 w-4" /> Login / Register
-                </Link>
-              )}
-            </div>
           </div>
         </nav>
       )}

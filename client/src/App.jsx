@@ -8,11 +8,12 @@ import MenuPage from './pages/MenuPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
-import AuthPage from './pages/AuthPage';
 import OrdersPage from './pages/OrdersPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
 import AboutContactPage from './pages/AboutContactPage';
 
+import ProtectedAdminRoute from './components/admin/ProtectedAdminRoute';
+import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminLayout from './components/admin/AdminLayout';
 import DashboardOverview from './pages/admin/DashboardOverview';
 import ProductsPage from './pages/admin/ProductsPage';
@@ -51,15 +52,13 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <Routes>
-        {/* Customer Storefront */}
+        {/* Guest Customer Storefront (NO customer login) */}
         <Route element={<StorefrontLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/menu" element={<MenuPage />} />
           <Route path="/menu/:slug" element={<ProductDetailPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/login" element={<AuthPage defaultMode="login" />} />
-          <Route path="/register" element={<AuthPage defaultMode="register" />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/track" element={<OrderTrackingPage />} />
           <Route path="/track/:orderId" element={<OrderTrackingPage />} />
@@ -68,17 +67,22 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
-        {/* Admin Dashboard */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<DashboardOverview />} />
-          <Route path="products" element={<ProductsPage />} />
-          <Route path="categories" element={<CategoriesPage />} />
-          <Route path="orders" element={<AdminOrdersPage />} />
-          <Route path="customers" element={<CustomersPage />} />
-          <Route path="payments" element={<PaymentsPage />} />
-          <Route path="promotions" element={<PromotionsPage />} />
-          <Route path="reports" element={<ReportsPage />} />
-          <Route path="settings" element={<SettingsPage />} />
+        {/* Admin-Only Login */}
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+
+        {/* Protected Admin Dashboard */}
+        <Route element={<ProtectedAdminRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<DashboardOverview />} />
+            <Route path="products" element={<ProductsPage />} />
+            <Route path="categories" element={<CategoriesPage />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="customers" element={<CustomersPage />} />
+            <Route path="payments" element={<PaymentsPage />} />
+            <Route path="promotions" element={<PromotionsPage />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
         </Route>
       </Routes>
       <Toast />

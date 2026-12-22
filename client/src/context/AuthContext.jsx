@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import axiosClient from '../api/axiosClient';
 
 const AuthContext = createContext(null);
-const USER_KEY = 'bf_demo_user_v1';
-const USERS_DB_KEY = 'bf_demo_users_list_v1';
+const USER_KEY = 'bf_user_v1';
+const TOKEN_KEY = 'bf_token';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -19,32 +20,32 @@ export function AuthProvider({ children }) {
     else localStorage.removeItem(USER_KEY);
   }, [user]);
 
-  const register = ({ name, email, phone, password }) => {
-    const list = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '[]');
-    if (list.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
-      throw new Error('An account with this email already exists.');
-    }
-    const newUser = { id: `u-${Date.now()}`, name, email, phone, password };
-    localStorage.setItem(USERS_DB_KEY, JSON.stringify([...list, newUser]));
-    const safeUser = { id: newUser.id, name, email, phone };
-    setUser(safeUser);
-    return safeUser;
+  const register = async ({ name, email, phone, password }) => {
+    const res = await axiosClient.post('/auth/register', {
+      name,
+      email,
+      phone,
+      password,
+    });
+    localStorage.setItem(TOKEN_KEY, res.token);
+    setUser(res.user);
+    return res.user;
   };
 
-  const login = ({ email, password }) => {
-    const list = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '[]');
-    const found = list.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
-    );
-    if (!found) {
-      throw new Error('Invalid email or password. (Demo mode: register first!)');
-    }
-    const safeUser = { id: found.id, name: found.name, email: found.email, phone: found.phone };
-    setUser(safeUser);
-    return safeUser;
+  const login = async ({ email, password }) => {
+    const res = await axiosClient.post('/auth/login', {
+      email,
+      password,
+    });
+    localStorage.setItem(TOKEN_KEY, res.token);
+    setUser(res.user);
+    return res.user;
   };
 
-  const logout = () => setUser(null);
+  const logout = () => {
+    localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+  };
 
   return (
     <AuthContext.Provider value={{ user, register, login, logout }}>

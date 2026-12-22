@@ -8,16 +8,24 @@ const optionSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const imageSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true },
     description: { type: String, default: '' },
-    images: [{ type: String }],
+    images: [imageSchema],
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     regularPrice: { type: Number, required: true, min: 0 },
     discountPrice: { type: Number, min: 0, default: null },
-    ingredients: [{ type: String }],
+    ingredients: [{ type: String, trim: true }],
     sizes: [optionSchema],
     addOns: [optionSchema],
     available: { type: Boolean, default: true },
