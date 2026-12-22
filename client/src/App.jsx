@@ -1,102 +1,54 @@
-import { useEffect, useState } from 'react';
-import { fetchHealthStatus } from './services/healthService';
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import Toast from './components/Toast';
+import ScrollToTop from './components/ScrollToTop';
+import HomePage from './pages/HomePage';
+import MenuPage from './pages/MenuPage';
+import ProductDetailPage from './pages/ProductDetailPage';
+import CartPage from './pages/CartPage';
+import CheckoutPage from './pages/CheckoutPage';
+import AuthPage from './pages/AuthPage';
+import OrdersPage from './pages/OrdersPage';
+import OrderTrackingPage from './pages/OrderTrackingPage';
+import AboutContactPage from './pages/AboutContactPage';
+
+function NotFoundPage() {
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-24 text-center">
+      <p className="text-sm font-bold uppercase tracking-widest text-brand-700">404</p>
+      <h1 className="mt-2 text-3xl font-extrabold text-ink-900">Page not found</h1>
+      <Link to="/" className="btn-primary mt-6">Back to Home</Link>
+    </div>
+  );
+}
 
 export default function App() {
-  const [status, setStatus] = useState({
-    loading: true,
-    data: null,
-    error: null,
-  });
-
-  const checkBackend = async () => {
-    setStatus({ loading: true, data: null, error: null });
-    try {
-      const data = await fetchHealthStatus();
-      setStatus({ loading: false, data, error: null });
-    } catch (err) {
-      setStatus({ loading: false, data: null, error: err.message });
-    }
-  };
-
-  useEffect(() => {
-    checkBackend();
-  }, []);
-
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-12">
-      <section className="w-full max-w-xl rounded-2xl bg-white shadow-sm border border-stone-200 p-8">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">
-              Phase 1 Foundation
-            </p>
-            <h1 className="text-3xl font-bold tracking-tight text-stone-900 mt-1">
-              Butt Foodies
-            </h1>
-          </div>
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-semibold ${
-              status.loading
-                ? 'bg-stone-100 text-stone-600'
-                : status.data
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-red-50 text-red-700'
-            }`}
-          >
-            {status.loading
-              ? 'Checking...'
-              : status.data
-                ? 'API Online'
-                : 'API Offline'}
-          </span>
-        </div>
-
-        <p className="text-sm text-stone-600 mb-6">
-          Client (React + Vite + Tailwind) and Server (Express + MongoDB Atlas)
-          foundation is ready. This panel verifies live communication via Axios.
-        </p>
-
-        <div className="rounded-xl bg-stone-50 border border-stone-200 p-4 space-y-2 text-sm">
-          {status.loading && (
-            <p className="text-stone-500">Connecting to backend API...</p>
-          )}
-
-          {status.error && (
-            <div className="text-red-700 space-y-1">
-              <p className="font-semibold">Unable to reach backend API</p>
-              <p className="text-xs text-red-600">{status.error}</p>
-            </div>
-          )}
-
-          {status.data && (
-            <dl className="grid grid-cols-2 gap-y-2 gap-x-4">
-              <dt className="text-stone-500">Environment</dt>
-              <dd className="font-medium text-right">{status.data.environment}</dd>
-
-              <dt className="text-stone-500">Database</dt>
-              <dd className="font-medium text-right capitalize">
-                {status.data.database}
-              </dd>
-
-              <dt className="text-stone-500">Cloudinary</dt>
-              <dd className="font-medium text-right">
-                {status.data.cloudinaryConfigured ? 'Configured' : 'Pending'}
-              </dd>
-
-              <dt className="text-stone-500">Server Uptime</dt>
-              <dd className="font-medium text-right">{status.data.uptime}</dd>
-            </dl>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={checkBackend}
-          className="mt-6 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
-        >
-          Re-check API Connection
-        </button>
-      </section>
-    </main>
+    <BrowserRouter>
+      <ScrollToTop />
+      <div className="flex min-h-screen flex-col">
+        <Navbar />
+        <main className="flex-1">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/menu" element={<MenuPage />} />
+            <Route path="/menu/:slug" element={<ProductDetailPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/login" element={<AuthPage defaultMode="login" />} />
+            <Route path="/register" element={<AuthPage defaultMode="register" />} />
+            <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/track" element={<OrderTrackingPage />} />
+            <Route path="/track/:orderId" element={<OrderTrackingPage />} />
+            <Route path="/about" element={<AboutContactPage />} />
+            <Route path="/contact" element={<AboutContactPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </main>
+        <Footer />
+        <Toast />
+      </div>
+    </BrowserRouter>
   );
 }
