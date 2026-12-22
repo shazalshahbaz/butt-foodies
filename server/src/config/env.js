@@ -23,4 +23,26 @@ export const env = {
     apiKey: process.env.CLOUDINARY_API_KEY || '',
     apiSecret: process.env.CLOUDINARY_API_SECRET || '',
   },
+  payments: {
+    mode: process.env.PAYMENT_MODE || 'sandbox',
+    jazzcash: {
+      merchantId: process.env.JAZZCASH_MERCHANT_ID || '',
+      password: process.env.JAZZCASH_PASSWORD || '',
+      integritySalt: process.env.JAZZCASH_INTEGRITY_SALT || '',
+      apiUrl: process.env.JAZZCASH_API_URL || '',
+      returnUrl: process.env.JAZZCASH_RETURN_URL || '',
+    },
+    easypaisa: {
+      storeId: process.env.EASYPAISA_STORE_ID || '',
+      hashKey: process.env.EASYPAISA_HASH_KEY || '',
+      apiUrl: process.env.EASYPAISA_API_URL || '',
+      returnUrl: process.env.EASYPAISA_RETURN_URL || '',
+    },
+    card: {
+      providerName: process.env.CARD_GATEWAY_NAME || '',
+      secretKey: process.env.CARD_GATEWAY_SECRET_KEY || '',
+      webhookSecret: process.env.CARD_GATEWAY_WEBHOOK_SECRET || '',
+      apiUrl: process.env.CARD_GATEWAY_API_URL || '',
+    },
+  },
 };
