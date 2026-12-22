@@ -2,8 +2,7 @@ import { Router } from 'express';
 import { body } from 'express-validator';
 import {
   createOrder,
-  getMyOrders,
-  getOrderByNumber,
+  trackOrderByNumber,
   getAllOrders,
   updateOrderStatus,
 } from '../controllers/orderController.js';
@@ -12,23 +11,25 @@ import { validate } from '../middleware/validate.js';
 
 const router = Router();
 
+// Public Guest Checkout
 router.post(
   '/',
-  protect,
   [
-    body('items').isArray({ min: 1 }).withMessage('Items array is required'),
-    body('deliveryAddress.street').trim().notEmpty().withMessage('Street address is required'),
+    body('items').isArray({ min: 1 }).withMessage('Cart items are required'),
+    body('customerName').trim().notEmpty().withMessage('Full name is required'),
+    body('customerPhone').trim().notEmpty().withMessage('Mobile number is required'),
+    body('deliveryAddress.street').trim().notEmpty().withMessage('Delivery address is required'),
     body('deliveryAddress.city').trim().notEmpty().withMessage('City is required'),
-    body('customerPhone').trim().notEmpty().withMessage('Phone is required'),
     body('paymentMethod').optional().isIn(['COD', 'CARD', 'ONLINE']),
   ],
   validate,
   createOrder
 );
 
-router.get('/my', protect, getMyOrders);
-router.get('/track/:orderNumber', protect, getOrderByNumber);
+// Public Guest Order Tracking
+router.get('/track/:orderNumber', trackOrderByNumber);
 
+// Admin-only order management
 router.get('/', protect, authorize('admin'), getAllOrders);
 router.patch('/:id/status', protect, authorize('admin'), updateOrderStatus);
 
