@@ -3,11 +3,11 @@ import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Coupon from '../models/Coupon.js';
 import Payment from '../models/Payment.js';
-import Notification from '../models/Notification.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
-import { sendNewOrderEmails, sendOrderStatusEmail } from '../services/notifications/emailService.js';
 import { calculateCouponDiscount } from './couponController.js';
+import { sendNewOrderEmails, sendOrderStatusEmail } from '../services/notifications/emailService.js';
+import { emitNewOrder, emitOrderUpdated } from '../config/socket.js';
 
 const DELIVERY_FEE = 150;
 const FREE_DELIVERY_ABOVE = 2000;
@@ -24,24 +24,17 @@ export const createOrder = asyncHandler(async (req, res) => {
     paymentMethod = 'COD',
   } = req.body;
 
-  // 1. Prevent duplicate orders using idempotency key
   if (idempotencyKey) {
     const existingOrder = await Order.findOne({ idempotencyKey });
     if (existingOrder) {
-      return res.status(200).json({
-        success: true,
-        duplicatePrevented: true,
-        data: existingOrder,
-      });
+      return res.status(200).json({ success: true, duplicatePrevented: true, data: existingOrder });
     }
   }
 
-  // 2. Validate cart
   if (!Array.isArray(items) || items.length === 0) {
     throw new ApiError(400, 'Your cart is empty.');
   }
 
-  // 3. Fetch real product prices & availability from MongoDB
   let subtotal = 0;
   const orderItems = [];
 
@@ -56,31 +49,23 @@ export const createOrder = asyncHandler(async (req, res) => {
     }
 
     const product = await Product.findById(reqItem.productId);
-    if (!product) {
-      throw new ApiError(404, 'One or more products no longer exist.');
-    }
-    if (!product.available) {
-      throw new ApiError(400, `"${product.name}" is currently out of stock.`);
-    }
+    if (!product) throw new ApiError(404, 'One or more products no longer exist.');
+    if (!product.available) throw new ApiError(400, `"${product.name}" is currently out of stock.`);
 
     const basePrice =
       product.discountPrice !== null && product.discountPrice < product.regularPrice
         ? product.discountPrice
         : product.regularPrice;
 
-    // Validate selected size from DB
     let selectedSize = null;
     let sizePrice = 0;
     if (reqItem.sizeName) {
       const dbSize = product.sizes.find((s) => s.name === reqItem.sizeName);
-      if (!dbSize) {
-        throw new ApiError(400, `Invalid size "${reqItem.sizeName}" for ${product.name}.`);
-      }
+      if (!dbSize) throw new ApiError(400, `Invalid size "${reqItem.sizeName}" for ${product.name}.`);
       selectedSize = { name: dbSize.name, price: dbSize.price };
       sizePrice = dbSize.price;
     }
 
-    // Validate selected add-ons from DB
     const selectedAddOns = [];
     let addOnsPrice = 0;
     if (Array.isArray(reqItem.addOnNames)) {
@@ -109,7 +94,6 @@ export const createOrder = asyncHandler(async (req, res) => {
     });
   }
 
-  // 4. Validate coupon on server
   let discount = 0;
   let appliedCoupon = null;
   if (couponCode && String(couponCode).trim()) {
@@ -123,11 +107,8 @@ export const createOrder = asyncHandler(async (req, res) => {
 
   const deliveryCharges = subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
   const grandTotal = Math.max(0, subtotal + deliveryCharges - discount);
-
-  // 5. Unique order number
   const orderNumber = `BF-${Date.now().toString().slice(-6)}-${Math.floor(10 + Math.random() * 89)}`;
 
-  // 6. Save order (NEVER mark unpaid online order as paid)
   const order = await Order.create({
     orderNumber,
     idempotencyKey: idempotencyKey || undefined,
@@ -150,11 +131,14 @@ export const createOrder = asyncHandler(async (req, res) => {
     paymentMethod,
     paymentStatus: 'Pending',
     orderStatus: 'Placed',
+    statusHistory: [
+      { status: 'Placed', note: 'Order placed by customer', updatedBy: 'customer' },
+    ],
   });
 
-  // 7. Create Payment record (strictly Pending until verified)
   await Payment.create({
     order: order._id,
+    provider: paymentMethod === 'ONLINE' ? 'JAZZCASH' : paymentMethod,
     gateway: paymentMethod,
     transactionId: `TXN-${orderNumber}`,
     amount: grandTotal,
@@ -162,28 +146,17 @@ export const createOrder = asyncHandler(async (req, res) => {
     status: 'Pending',
   });
 
-  // Optional notification if registered user exists
-  if (req.user?._id) {
-    await Notification.create({
-      customer: req.user._id,
-      order: order._id,
-      channel: 'IN_APP',
-      message: `Order ${orderNumber} placed (Total: Rs. ${grandTotal}).`,
-      deliveryStatus: 'Sent',
-    });
-  }
-      // Send Admin + Customer emails in background (never blocks order creation)
+  // Real-time alert to Admin Dashboard
+  emitNewOrder(order);
+
+  // Automatic Gmail notification (non-blocking)
   sendNewOrderEmails(order).catch((err) =>
     console.error('[EMAIL] New order email failed:', err.message)
   );
-  res.status(201).json({
-    success: true,
-    message: 'Order placed successfully',
-    data: order,
-  });
+
+  res.status(201).json({ success: true, message: 'Order placed successfully', data: order });
 });
 
-// Public guest tracking by order number
 export const trackOrderByNumber = asyncHandler(async (req, res) => {
   const order = await Order.findOne({
     orderNumber: String(req.params.orderNumber).trim().toUpperCase(),
@@ -200,25 +173,43 @@ export const getAllOrders = asyncHandler(async (req, res) => {
 });
 
 export const updateOrderStatus = asyncHandler(async (req, res) => {
-  const { orderStatus, estimatedDeliveryTime, paymentStatus } = req.body;
-  const updates = {};
-  if (orderStatus) updates.orderStatus = orderStatus;
-  if (estimatedDeliveryTime) updates.estimatedDeliveryTime = estimatedDeliveryTime;
-  if (paymentStatus) updates.paymentStatus = paymentStatus;
+  const { orderStatus, estimatedDeliveryTime, paymentStatus, cancelReason, note } = req.body;
 
-  const order = await Order.findByIdAndUpdate(req.params.id, updates, {
-    new: true,
-    runValidators: true,
-  });
+  const order = await Order.findById(req.params.id);
   if (!order) throw new ApiError(404, 'Order not found.');
 
+  if ((orderStatus === 'Cancelled' || orderStatus === 'Rejected') && !cancelReason?.trim()) {
+    throw new ApiError(400, 'Please provide a reason when cancelling or rejecting an order.');
+  }
+
+  if (orderStatus && orderStatus !== order.orderStatus) {
+    order.orderStatus = orderStatus;
+    if (cancelReason) order.cancelReason = cancelReason.trim();
+    order.statusHistory.push({
+      status: orderStatus,
+      note: cancelReason?.trim() || note?.trim() || `Status changed to ${orderStatus}`,
+      updatedBy: req.user?.email || 'admin',
+      changedAt: new Date(),
+    });
+  }
+
+  if (estimatedDeliveryTime) order.estimatedDeliveryTime = estimatedDeliveryTime;
   if (paymentStatus) {
+    order.paymentStatus = paymentStatus;
     await Payment.findOneAndUpdate({ order: order._id }, { status: paymentStatus });
   }
-   if (orderStatus) {
+
+  await order.save();
+
+  // Real-time update to Customer Tracking + Admin Dashboard
+  emitOrderUpdated(order);
+
+  // Automatic status update email (non-blocking)
+  if (orderStatus) {
     sendOrderStatusEmail(order).catch((err) =>
       console.error('[EMAIL] Status update email failed:', err.message)
     );
   }
+
   res.status(200).json({ success: true, data: order });
 });

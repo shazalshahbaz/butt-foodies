@@ -14,6 +14,16 @@ const orderItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const statusHistorySchema = new mongoose.Schema(
+  {
+    status: { type: String, required: true },
+    note: { type: String, default: '' },
+    updatedBy: { type: String, default: 'system' },
+    changedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const orderSchema = new mongoose.Schema(
   {
     orderNumber: { type: String, required: true, unique: true },
@@ -41,15 +51,26 @@ const orderSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ['Pending', 'Paid', 'Failed', 'Refunded'],
+      enum: ['Pending', 'Pending Payment', 'Paid', 'Failed', 'Refunded'],
       default: 'Pending',
     },
     orderStatus: {
       type: String,
-      enum: ['Placed', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled'],
+      enum: [
+        'Placed',
+        'Confirmed',
+        'Preparing',
+        'Ready',
+        'Out for Delivery',
+        'Delivered',
+        'Rejected',
+        'Cancelled',
+      ],
       default: 'Placed',
     },
+    cancelReason: { type: String, default: '', trim: true },
     estimatedDeliveryTime: { type: String, default: '30–40 min' },
+    statusHistory: [statusHistorySchema],
   },
   { timestamps: true }
 );
