@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import apiRoutes from './routes/index.js';
+import { noSqlSanitizer, securityHeaders } from './middleware/security.js';
 
 const app = express();
 
@@ -26,6 +27,12 @@ app.use(
 
 app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
 app.use(express.json({ limit: '10kb' }));
+app.use(securityHeaders);
+app.use(noSqlSanitizer);
+
+
+app.use(securityHeaders);
+app.use(noSqlSanitizer);
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use('/api', apiLimiter);
 
