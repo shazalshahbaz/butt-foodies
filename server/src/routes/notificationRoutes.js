@@ -1,27 +1,17 @@
 import { Router } from 'express';
-import { body } from 'express-validator';
 import {
-  getMyNotifications,
-  markAsRead,
-  createNotification,
+  getNotificationSettings,
+  updateNotificationSettings,
+  getNotificationHistory,
+  retryFailedNotification,
 } from '../controllers/notificationController.js';
 import { protect, authorize } from '../middleware/auth.js';
-import { validate } from '../middleware/validate.js';
 
 const router = Router();
 
-router.get('/my', protect, getMyNotifications);
-router.patch('/:id/read', protect, markAsRead);
-router.post(
-  '/',
-  protect,
-  authorize('admin'),
-  [
-    body('customer').isMongoId(),
-    body('message').trim().notEmpty(),
-  ],
-  validate,
-  createNotification
-);
+router.get('/settings', protect, authorize('admin'), getNotificationSettings);
+router.patch('/settings', protect, authorize('admin'), updateNotificationSettings);
+router.get('/history', protect, authorize('admin'), getNotificationHistory);
+router.post('/:id/retry', protect, authorize('admin'), retryFailedNotification);
 
 export default router;

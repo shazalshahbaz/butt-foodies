@@ -6,6 +6,7 @@ import Payment from '../models/Payment.js';
 import Notification from '../models/Notification.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
+import { sendNewOrderEmails, sendOrderStatusEmail } from '../services/notifications/emailService.js';
 import { calculateCouponDiscount } from './couponController.js';
 
 const DELIVERY_FEE = 150;
@@ -171,7 +172,10 @@ export const createOrder = asyncHandler(async (req, res) => {
       deliveryStatus: 'Sent',
     });
   }
-
+      // Send Admin + Customer emails in background (never blocks order creation)
+  sendNewOrderEmails(order).catch((err) =>
+    console.error('[EMAIL] New order email failed:', err.message)
+  );
   res.status(201).json({
     success: true,
     message: 'Order placed successfully',
@@ -211,6 +215,10 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   if (paymentStatus) {
     await Payment.findOneAndUpdate({ order: order._id }, { status: paymentStatus });
   }
-
+   if (orderStatus) {
+    sendOrderStatusEmail(order).catch((err) =>
+      console.error('[EMAIL] Status update email failed:', err.message)
+    );
+  }
   res.status(200).json({ success: true, data: order });
 });
